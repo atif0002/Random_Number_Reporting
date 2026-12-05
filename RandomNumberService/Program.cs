@@ -5,13 +5,26 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllers();
 
-// Register the generation-history repository as a singleton.
-// This keeps the same in-memory history available across API requests.
-builder.Services.AddSingleton<
-    IGenerationHistoryRepository,
-    InMemoryGenerationHistoryRepository>();
+// Retrieve the Azure Storage connection string from configuration.
+// The value is supplied through .NET User Secrets during local development.
+var connectionString = builder.Configuration[
+    "AzureStorage:ConnectionString"];
 
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+// Ensure the connection string is configured before the application starts.
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "Azure Storage connection string is not configured.");
+}
+
+// Register Azure Table Storage as the generation-history repository.
+// This replaces the previous in-memory repository.
+builder.Services.AddSingleton<IGenerationHistoryRepository>(_ =>
+    new AzureTableGenerationHistoryRepository(
+        connectionString,
+        "GenerationHistory"));
+
+// Add OpenAPI support.
 builder.Services.AddOpenApi();
 
 var app = builder.Build();

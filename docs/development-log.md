@@ -230,3 +230,40 @@ The report-listing and downloading operations use the `IReportStorage` abstracti
 **Outcome:** Both microservices continue to function correctly after the asynchronous changes. The repository abstraction is now prepared for integration with Azure Table Storage.
 
 **Next step:** Implement Azure Table Storage as the persistent generation-history repository.
+
+---
+
+## Activity 11 – Azure Table Storage Integration and Persistence Testing
+
+**Objective:** Replace the in-memory generation-history repository with Azure Table Storage to provide persistent cloud-based data storage for RandomNumberService. Establish a programmatic connection between the locally developed .NET application and Azure using the Azure SDK for .NET.
+
+**Implementation:**
+- Provisioned an Azure Storage Account named `cst8915randomreport` through the Azure Portal, using General-purpose v2, Standard performance, and Locally Redundant Storage (LRS).
+- Created an Azure Table named `GenerationHistory` within the storage account through the Azure Portal.
+- Retrieved the storage account connection string from the Access Keys section of the Azure Portal.
+- Installed the `Azure.Data.Tables` NuGet package in the RandomNumberService project to enable communication with Azure Table Storage through the .NET SDK.
+- Initialized .NET User Secrets using `dotnet user-secrets init` to establish secure local storage for application credentials.
+- Stored the Azure Storage connection string using `dotnet user-secrets set`, avoiding hardcoding credentials in the application source code or configuration files committed to GitHub.
+- Created `AzureTableGenerationHistoryRepository.cs`, implementing the existing `IGenerationHistoryRepository` interface.
+- Implemented the connection to Azure Table Storage using `TableServiceClient`, initialized with the connection string retrieved from application configuration.
+- Used `GetTableClient()` to obtain a client for the `GenerationHistory` table and `CreateIfNotExists()` to ensure that the table exists.
+- Implemented asynchronous record insertion using `AddEntityAsync()`. Application generation-history records were converted into Azure `TableEntity` objects, using `PartitionKey` and `RowKey` to identify individual records.
+- Stored the generation ID, minimum and maximum values, quantity, generated numbers, and timestamp as table properties.
+- Implemented asynchronous retrieval using `QueryAsync()` to retrieve stored entities and convert them back into the application's `GenerationHistoryRecord` model.
+- Updated `Program.cs` to retrieve the connection string through `builder.Configuration` and register `AzureTableGenerationHistoryRepository` through dependency injection, replacing `InMemoryGenerationHistoryRepository`.
+- Preserved the existing repository interface and API endpoints, allowing the controller to interact with Azure-backed storage without requiring changes to its data-access contract.
+
+**Testing:**
+- Successfully built the complete .NET solution after integrating Azure Table Storage.
+- Started RandomNumberService locally and submitted a random-number generation request through Postman using `POST /api/random/generate`.
+- Received HTTP 200 OK, confirming successful generation and submission of the record.
+- Retrieved generation history through `GET /api/random/history` and confirmed that the generated record was returned with the expected generation ID and values.
+- Stopped and restarted RandomNumberService, then repeated the history retrieval request. The previously generated record remained available with the same generation ID and numbers, verifying persistence beyond the application's runtime.
+- Independently inspected the `GenerationHistory` table through Azure Portal's Storage browser and confirmed that the actual entity had been stored successfully.
+- Verified that the stored PartitionKey, RowKey, minimum, maximum, quantity, generated numbers, and timestamp corresponded to the values returned by the application through Postman.
+
+**Outcome:** Successfully integrated Azure Table Storage with RandomNumberService using the Azure SDK for .NET. The application now stores and retrieves generation-history records directly from a managed Azure storage service instead of relying on temporary in-memory storage. This implementation demonstrates the programmatic integration of a locally developed .NET microservice with a cloud-managed data service, extending the manual Azure Portal storage operations practiced in the course. Persistence was verified through application restart testing and independent inspection of the stored entity in Azure Portal.
+
+**Next step:** Integrate Azure Blob Storage with ReportService to store, list, and retrieve generated CSV reports using a second managed Azure storage service.
+
+---
