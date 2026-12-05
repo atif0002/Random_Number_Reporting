@@ -1,0 +1,28 @@
+
+# .NET build output
+**/bin/
+**/obj/
+
+# Visual Studio and VS Code
+.vs/
+.vscode/
+
+# User-specific files
+*.user
+*.suo
+
+# Local generated reports
+**/StoredReports/
+
+# Local configuration containing secrets
+appsettings.Development.json
+**/appsettings.Development.json
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# Operating system files
+.DS_Store
+Thumbs.db

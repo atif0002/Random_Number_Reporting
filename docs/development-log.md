@@ -1,0 +1,212 @@
+# CST8915 – Assignment 2
+## Development Log
+
+### Project: Random Number Reporting System
+
+**Technology stack**
+- C# / .NET 10
+- ASP.NET Core Web API
+- Visual Studio Code
+- Postman
+- Azure Table Storage (planned)
+- Azure Blob Storage (planned)
+
+---
+
+### Activity 1 – Development Environment Setup
+
+**Objective:** Prepare the development environment for building C# microservices.
+
+**Activities completed:**
+- Installed .NET SDK 10.0.404.
+- Installed the C# development extension in Visual Studio Code.
+- Verified that the development environment was ready for .NET application development.
+
+**Evidence:**
+- Screenshot 1: .NET SDK installation/version.
+- Screenshot 2: C# extension installed in VS Code.
+
+### Activity 2 – Solution and Project Creation
+
+**Objective:** Establish the initial structure of the application.
+
+**Activities completed:**
+- Created the solution `RandomNumberReporting.sln`.
+- Created the `RandomNumberService` ASP.NET Core Web API project.
+- Created the `ReportService` ASP.NET Core Web API project.
+- Added both projects to the solution.
+- Built the solution successfully using the .NET CLI.
+- Removed the default WeatherForecast sample files.
+
+**Evidence:**
+- Screenshot 3: Solution and project structure in VS Code.
+- Screenshot 4: Successful solution build.
+
+### Activity 3 – Random Number API Implementation
+
+**Objective:** Implement an API endpoint that generates random numbers based on user-provided parameters.
+
+**Activities completed:**
+- Created the `GenerateNumbersRequest` model to represent incoming API request data.
+- Created the `RandomController` API controller.
+- Implemented the `POST /api/random/generate` endpoint.
+- Added input validation to ensure:
+  - Minimum value does not exceed maximum value.
+  - Quantity is between 1 and 100.
+- Implemented random number generation and JSON response handling.
+
+**Evidence:**
+- Screenshot 5: `GenerateNumbersRequest.cs`.
+- Screenshot 6: `RandomController.cs`.
+
+### Activity 4 – API Testing with Postman
+
+**Objective:** Verify that the RandomNumberService API behaves as expected.
+
+**Activities completed:**
+- Installed Postman and authenticated using a Google account.
+- Configured the Postman Desktop Agent to allow requests to the locally running API.
+- Started the RandomNumberService using the .NET CLI.
+- Tested valid input using HTTP POST.
+- Confirmed that the API returned HTTP 200 OK and five random numbers between 1 and 100.
+- Tested invalid input where the minimum exceeded the maximum.
+- Confirmed that the API returned HTTP 400 Bad Request with the expected validation message.
+
+**Test results:**
+
+| Test | Expected Result | Actual Result |
+|---|---|---|
+| Valid input | 200 OK with five random numbers | Passed |
+| Minimum greater than maximum | 400 Bad Request | Passed |
+
+**Evidence:**
+- Screenshot 7: Successful Postman request (200 OK).
+- Screenshot 8: Invalid input test (400 Bad Request).
+
+---
+
+### Activity 5 – ReportService Project Preparation
+
+**Objective:** Prepare the second microservice for report generation and management.
+
+**Activities completed:**
+- Examined the default ASP.NET Core Web API startup configuration in `Program.cs`.
+- Reviewed the application builder, dependency registration, OpenAPI configuration, HTTP request pipeline, and application startup.
+- Identified the default WeatherForecast sample controller as unnecessary for the application.
+- Removed the default WeatherForecast sample files in preparation for implementing reporting functionality.
+
+**Design decision:**
+
+ReportService will be responsible for retrieving generation history from RandomNumberService, generating CSV reports, and managing report files. It will communicate with RandomNumberService through HTTP and eventually use Azure Blob Storage for report persistence.
+
+---
+
+### Activity 6 – ReportService Data Model Design
+
+**Objective:** Establish the data structures required for generating and managing CSV reports.
+
+**Activities completed:**
+- Created the `ReportMetadata` model to represent information about generated reports.
+- Defined report properties including filename, generation timestamp, record count, and blob name.
+- Created the `GenerationHistoryRecord` model to represent individual random-number generation events.
+- Defined the generation-history properties: unique identifier, minimum, maximum, quantity, generated numbers, and timestamp.
+- Added XML documentation comments to explain the purpose of the classes and their properties.
+- Successfully built the solution after introducing both models.
+
+**Design decisions:**
+- ReportService will retrieve generation history from RandomNumberService rather than generating random numbers itself.
+- Each generation event will be represented as a separate history record.
+- ReportService will convert the retrieved records into CSV format.
+- Report metadata will be used to identify and manage generated report files.
+
+**Verification:** The complete .NET solution compiled successfully after adding both models.
+
+---
+
+### Activity 7 – Random Number Generation History
+
+**Implementation:**
+- Created `GenerationHistoryRecord` model to represent each successful random-number generation request.
+- Created `IGenerationHistoryRepository` interface to define history storage and retrieval operations.
+- Implemented `InMemoryGenerationHistoryRepository` as temporary storage.
+- Registered the repository using ASP.NET Core dependency injection with Singleton lifetime.
+- Updated `RandomController` to save each successful generation request and expose a history retrieval endpoint.
+
+**API Endpoints:**
+- `POST /api/random/generate` – generates random numbers and saves a corresponding history record.
+- `GET /api/random/history` – retrieves previously generated records.
+
+**Testing and Verification:**
+- Successfully built the solution.
+- Tested both endpoints using Postman; both returned HTTP 200 OK.
+- Generated multiple sets of random numbers and confirmed that each request created a separate history record.
+- Retrieved the history and verified that previously generated records were returned.
+
+**Design Decision:**
+In-memory storage is being used temporarily to develop and test the API locally without provisioning Azure resources. It will later be replaced with Azure Table Storage to provide persistent, managed storage.
+
+**Outcome:** RandomNumberService now supports random-number generation and history retrieval.
+
+---
+
+### Activity 8 – Report Generation and Local Report Storage
+
+**Implementation:**
+- Created `GenerationHistoryRecord` model in ReportService to represent generation-history records retrieved from RandomNumberService.
+- Created `RandomNumberServiceClient` to communicate with RandomNumberService using HTTP.
+- Configured a typed HTTP client through ASP.NET Core dependency injection.
+- Created `CsvReportGenerator` to convert retrieved generation history into CSV reports.
+- Created `ReportMetadata` model to represent information about each generated report.
+- Created `IReportStorage` interface to define report-saving, listing, and retrieval operations.
+- Implemented `LocalReportStorage` to save CSV reports and their metadata as local files.
+- Registered the report generator and local storage implementation using ASP.NET Core dependency injection.
+- Updated `ReportsController` to retrieve generation history, generate CSV reports, and save the reports with their metadata.
+
+**API Endpoints:**
+- `POST /api/reports/generate` – retrieves generation history from RandomNumberService, generates a CSV report, and saves the report and its metadata.
+
+**Testing and Verification:**
+- Successfully built the solution after implementing the report-generation and storage components.
+- Tested the report-generation endpoint using Postman.
+- Initially received HTTP 404 because no generation history was available.
+- Generated random numbers using RandomNumberService and verified that the history endpoint returned records.
+- Retested report generation successfully; the endpoint returned HTTP 200 OK with report metadata.
+- Verified that both the CSV report and corresponding JSON metadata file were created in the `StoredReports` directory.
+- Captured screenshots documenting successful random-number generation, report generation, and local report storage.
+
+**Design Decision:**
+
+Local file storage is being used temporarily to develop and test report-generation functionality without provisioning Azure resources. The `IReportStorage` abstraction separates report-management operations from the storage implementation. This will allow the local implementation to be replaced with Azure Blob Storage later.
+
+**Outcome:** ReportService can now retrieve generation history from RandomNumberService, generate CSV reports, and save the reports and associated metadata locally for subsequent retrieval.
+
+---
+
+### Activity 9 – Report Listing and Downloading
+
+**Implementation:**
+- Updated `ReportsController` to implement an endpoint for retrieving previously generated reports.
+- Implemented the `GET /api/reports` endpoint to retrieve report metadata through the `IReportStorage` interface.
+- Implemented the `GET /api/reports/{fileName}/download` endpoint to retrieve and download a previously stored CSV report.
+- Used the existing `LocalReportStorage` implementation to retrieve stored report metadata and file contents.
+
+**API Endpoints:**
+- `GET /api/reports` – retrieves a list of previously generated reports and their associated metadata.
+- `GET /api/reports/{fileName}/download` – downloads a previously stored CSV report using its filename.
+
+**Testing and Verification:**
+- Successfully built the solution after implementing both endpoints.
+- Started both microservices and tested the report-listing endpoint using Postman; it returned HTTP 200 OK with the previously stored report metadata.
+- Tested the report-download endpoint using Postman; the valid report request returned HTTP 200 OK.
+- Tested downloading the CSV report through a web browser and verified that the file was successfully downloaded to the local Downloads folder.
+- Tested a request for a non-existent report; the endpoint correctly returned HTTP 404 Not Found.
+- Verified that report listing and downloading continue to work with previously saved local report files.
+
+**Design Decision:**
+
+The report-listing and downloading operations use the `IReportStorage` abstraction rather than accessing the local file system directly through the controller. This maintains separation between API functionality and storage implementation, allowing the local storage implementation to be replaced with Azure Blob Storage without redesigning the report-management endpoints.
+
+**Outcome:** ReportService now supports the complete local report-management workflow: generating reports, saving them for later retrieval, listing previously generated reports, and downloading stored CSV reports.
+
+---
+
