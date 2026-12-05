@@ -267,3 +267,42 @@ The report-listing and downloading operations use the `IReportStorage` abstracti
 **Next step:** Integrate Azure Blob Storage with ReportService to store, list, and retrieve generated CSV reports using a second managed Azure storage service.
 
 ---
+
+## Activity 12 – Azure Blob Storage Integration and Persistence Testing
+
+**Objective:** Replace local report-file storage with Azure Blob Storage to provide persistent cloud-based storage for generated CSV reports and their associated metadata. Integrate ReportService with Azure using the Azure Storage SDK for .NET.
+
+**Implementation:**
+- Installed the `Azure.Storage.Blobs` NuGet package (version 12.30.2) in the ReportService project.
+- Initialized .NET User Secrets separately for ReportService.
+- Stored the Azure Storage connection string securely using `dotnet user-secrets set`, avoiding hardcoding credentials in application source code or configuration files.
+- Created `AzureBlobReportStorage.cs`, implementing the existing `IReportStorage` interface.
+- Established a connection to the Azure Storage account using `BlobServiceClient`.
+- Configured the application to use the `generation-reports` container through `GetBlobContainerClient()`.
+- Implemented `CreateIfNotExists()` to ensure that the reports container is available.
+- Implemented asynchronous CSV report uploads using `UploadAsync()`.
+- Preserved the existing metadata structure by serializing each report's metadata into JSON and uploading it as a separate blob alongside the CSV report.
+- Implemented report listing using `GetBlobsAsync()` to retrieve metadata blobs from the Azure container.
+- Implemented metadata retrieval by downloading and deserializing the JSON metadata associated with each report.
+- Implemented report downloads using `GetBlobClient()`, `ExistsAsync()`, and `DownloadContentAsync()`.
+- Preserved filename validation to prevent directory paths from being supplied as report filenames.
+- Updated `Program.cs` to retrieve the Azure Storage connection string through application configuration and register `AzureBlobReportStorage` through dependency injection, replacing `LocalReportStorage` as the active storage implementation.
+- Retained `LocalReportStorage.cs` as the original local-storage implementation for comparison.
+
+**Testing:**
+- Successfully built the complete .NET solution after implementing Azure Blob Storage.
+- Started RandomNumberService and ReportService locally and confirmed that both services were operational.
+- Submitted a report-generation request through Postman using `POST /api/reports/generate` and received HTTP 200 OK.
+- Independently inspected the `generation-reports` container through Azure Portal and confirmed that both the generated CSV report and its corresponding JSON metadata file had been uploaded.
+- Opened the stored CSV blob in Azure Portal and verified its generation ID, minimum, maximum, quantity, generated numbers, and timestamp.
+- Submitted `GET /api/reports` through Postman and received HTTP 200 OK with the expected report metadata retrieved from Azure Blob Storage.
+- Submitted a report-download request using `GET /api/reports/{fileName}/download` and received HTTP 200 OK with the expected CSV contents.
+- Used Chrome to download the CSV through the API endpoint and verified that the downloaded file contained the expected report data.
+- Stopped and restarted ReportService and repeated the report-listing and download tests.
+- Confirmed that the previously generated report remained available after the service restart and that the downloaded CSV contents remained unchanged.
+
+**Outcome:** Successfully integrated Azure Blob Storage with ReportService using the Azure SDK for .NET. The service now stores CSV reports and their associated JSON metadata in a managed Azure storage container. Report listing and downloading operate against Azure Blob Storage, and persistence was verified by restarting ReportService and retrieving the previously stored report. Together with the Azure Table Storage integration completed in Activity 11, both microservices now use separate Azure-managed storage services while the application services run locally.
+
+**Next step:** Evaluate performance optimization opportunities and conduct load testing to assess application behavior under different request volumes and workloads.
+
+---
