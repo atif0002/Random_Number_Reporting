@@ -25,25 +25,22 @@ public class RandomController : ControllerBase
     }
 
     /// <summary>
-    /// Generates random numbers and saves the request in history.
+    /// Generates random numbers and asynchronously saves the request in history.
     /// </summary>
     [HttpPost("generate")]
-    public IActionResult GenerateNumbers(
+    public async Task<IActionResult> GenerateNumbers(
         [FromBody] GenerateNumbersRequest request)
     {
-        // Validate that the minimum does not exceed the maximum.
         if (request.Minimum > request.Maximum)
         {
             return BadRequest("Minimum cannot exceed maximum.");
         }
 
-        // Limit the requested quantity to a maximum of 100.
         if (request.Quantity < 1 || request.Quantity > 100)
         {
             return BadRequest("Quantity must be between 1 and 100.");
         }
 
-        // Generate the requested number of random values.
         var random = Random.Shared;
 
         var numbers = Enumerable
@@ -53,7 +50,6 @@ public class RandomController : ControllerBase
                 request.Maximum + 1))
             .ToList();
 
-        // Create a history record for this successful request.
         var historyRecord = new GenerationHistoryRecord
         {
             GenerationId = Guid.NewGuid().ToString("N"),
@@ -64,10 +60,9 @@ public class RandomController : ControllerBase
             Timestamp = DateTime.UtcNow
         };
 
-        // Save the record through the history repository.
-        _historyRepository.Add(historyRecord);
+        // Save the generation record asynchronously.
+        await _historyRepository.AddAsync(historyRecord);
 
-        // Return the generated numbers and their generation ID.
         return Ok(new
         {
             generationId = historyRecord.GenerationId,
@@ -80,16 +75,13 @@ public class RandomController : ControllerBase
     }
 
     /// <summary>
-    /// Retrieves all previously completed generation requests.
+    /// Asynchronously retrieves all previously completed generation requests.
     /// </summary>
     [HttpGet("history")]
-    public IActionResult GetHistory()
+    public async Task<IActionResult> GetHistory()
     {
-        // Retrieve the saved records from the repository.
-        var history = _historyRepository.GetAll();
+        var history = await _historyRepository.GetAllAsync();
 
         return Ok(history);
     }
 }
-
-

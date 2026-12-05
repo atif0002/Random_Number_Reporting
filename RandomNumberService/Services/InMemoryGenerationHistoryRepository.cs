@@ -1,4 +1,3 @@
-
 using RandomNumberService.Models;
 
 namespace RandomNumberService.Services;
@@ -14,20 +13,24 @@ public class InMemoryGenerationHistoryRepository
     private readonly List<GenerationHistoryRecord> _records = new();
 
     /// <summary>
-    /// Adds a completed generation record to the history.
+    /// Asynchronously adds a completed generation record to history.
     /// </summary>
-    public void Add(GenerationHistoryRecord record)
+    public Task AddAsync(GenerationHistoryRecord record)
     {
         _records.Add(record);
+
+        return Task.CompletedTask;
     }
 
     /// <summary>
-    /// Returns all generation records, newest first.
+    /// Asynchronously returns all generation records, newest first.
     /// </summary>
-    public IReadOnlyList<GenerationHistoryRecord> GetAll()
+    public Task<IReadOnlyList<GenerationHistoryRecord>> GetAllAsync()
     {
-        return _records
+        IReadOnlyList<GenerationHistoryRecord> history = _records
             .OrderByDescending(record => record.Timestamp)
             .ToList();
+
+        return Task.FromResult(history);
     }
 }

@@ -210,3 +210,23 @@ The report-listing and downloading operations use the `IReportStorage` abstracti
 
 ---
 
+## Activity 10 – Asynchronous Repository Operations and Regression Testing
+
+**Objective:** Prepare the RandomNumberService data-access layer for Azure Table Storage integration by introducing asynchronous repository operations.
+
+**Implementation:**
+- Updated `IGenerationHistoryRepository` to define `AddAsync()` and `GetAllAsync()`.
+- Updated `InMemoryGenerationHistoryRepository` to implement the asynchronous interface.
+- Updated `RandomController` to use asynchronous API actions and await repository operations.
+- Preserved the existing API endpoints and response structures.
+
+**Testing:**
+- Successfully built the complete solution.
+- Tested random number generation using Postman.
+- Tested generation-history retrieval using Postman.
+- Tested report generation through ReportService.
+- All three API tests returned successful responses.
+
+**Outcome:** Both microservices continue to function correctly after the asynchronous changes. The repository abstraction is now prepared for integration with Azure Table Storage.
+
+**Next step:** Implement Azure Table Storage as the persistent generation-history repository.
