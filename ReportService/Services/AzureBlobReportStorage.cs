@@ -84,7 +84,7 @@ public class AzureBlobReportStorage : IReportStorage
     /// </summary>
     public async Task<List<ReportMetadata>> ListReportsAsync()
     {
-        var reports = new List<ReportMetadata>();
+        var metadataBlobNames = new List<string>();
 
         // Retrieve metadata blobs from the reports container.
         await foreach (var blobItem in _containerClient.GetBlobsAsync())
@@ -97,24 +97,28 @@ public class AzureBlobReportStorage : IReportStorage
                 continue;
             }
 
-            var metadataBlob =
-                _containerClient.GetBlobClient(blobItem.Name);
+            metadataBlobNames.Add(blobItem.Name);
+        }
 
-            // Download the metadata JSON.
+        // Download all metadata files concurrently.
+        var downloadTasks = metadataBlobNames.Select(async blobName =>
+        {
+            var metadataBlob = _containerClient.GetBlobClient(blobName);
+
             var download = await metadataBlob.DownloadContentAsync();
 
             var metadataJson = download.Value.Content.ToString();
 
-            var metadata =
-                JsonSerializer.Deserialize<ReportMetadata>(metadataJson);
+            return JsonSerializer.Deserialize<ReportMetadata>(metadataJson);
+        });
 
-            if (metadata != null)
-            {
-                reports.Add(metadata);
-            }
-        }
+        var metadataResults = await Task.WhenAll(downloadTasks);
 
-        return reports;
+        // Exclude any metadata files that could not be deserialized.
+        return metadataResults
+            .Where(metadata => metadata != null)
+            .Select(metadata => metadata!)
+            .ToList();
     }
 
     /// <summary>

@@ -306,3 +306,56 @@ The report-listing and downloading operations use the `IReportStorage` abstracti
 **Next step:** Evaluate performance optimization opportunities and conduct load testing to assess application behavior under different request volumes and workloads.
 
 ---
+
+## Activity 13 – Concurrent Load Testing and Performance Evaluation
+
+**Objective:**
+
+Evaluate the ability of ReportService to handle multiple simultaneous requests when retrieving report metadata from Azure Blob Storage. The objective was to conduct controlled load tests at different concurrency levels and observe response success and batch completion times.
+
+**Implementation:**
+
+- Created a PowerShell script named `Concurrent-Load-Test.ps1` in the project root.
+- Used .NET `HttpClient` to send concurrent GET requests to the ReportService endpoint: `http://localhost:5153/api/reports`.
+- Tested three concurrency levels: 1, 5 and 10 simultaneous requests.
+- Conducted three recorded test rounds using the existing dataset of 10 reports in Azure Blob Storage.
+- The script recorded the number of successful HTTP responses and the total time required for each request batch to complete.
+- No additional reports or Azure storage resources were created during this exercise.
+
+**Testing and Results:**
+
+The following results were recorded:
+
+| Concurrent Requests | Round 1 | Round 2 | Round 3 |
+|---|---:|---:|---:|
+| 1 | 0.815 s | 0.767 s | 0.267 s |
+| 5 | 0.710 s | 0.596 s | 0.275 s |
+| 10 | 0.268 s | 0.432 s | 0.276 s |
+
+All requests completed successfully, resulting in 48 successful responses out of 48 requests across the three rounds.
+
+The average batch completion times were:
+
+- 1 concurrent request: 0.616 seconds
+- 5 concurrent requests: 0.527 seconds
+- 10 concurrent requests: 0.325 seconds
+
+**Observations and Analysis:**
+
+- ReportService successfully handled all tested concurrency levels without any failed HTTP responses.
+- The endpoint remained functional when handling up to 10 simultaneous requests.
+- Batch completion times varied between test rounds, indicating that factors such as application warm-up, connection reuse, local system activity and network timing may have influenced the measurements.
+- The lower average batch completion time observed at 10 concurrent requests should not be interpreted as evidence that increasing concurrency makes the application faster.
+- The exercise represents a small-scale concurrency test rather than a comprehensive stress test or a determination of the application's maximum capacity.
+
+**Outcome:**
+
+Concurrent load testing was completed successfully. The results demonstrate that ReportService handled the tested request batches reliably under the selected conditions. The measurements and observations were compiled into a separate analytical report titled `CST8915_Concurrent_Load_Test_Analysis.docx`.
+
+The PowerShell script and execution screenshots provide supporting evidence for the test procedure and results.
+
+**Next Step:**
+
+Perform final technical verification of the complete solution, review the project files, and commit the completed implementation and testing evidence to GitHub.
+
+---
