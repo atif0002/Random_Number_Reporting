@@ -359,3 +359,54 @@ The PowerShell script and execution screenshots provide supporting evidence for 
 Perform final technical verification of the complete solution, review the project files, and commit the completed implementation and testing evidence to GitHub.
 
 ---
+
+## Activity 14 – Final Technical Verification and End-to-End Testing
+
+**Objective:**
+
+Perform final technical verification of the two-microservice application to confirm that both services build and run successfully, communicate correctly, and maintain data persistence through Azure Table Storage and Azure Blob Storage.
+
+**Implementation:**
+
+- Reviewed the Git working tree and confirmed that there were no uncommitted changes before beginning final verification.
+- Successfully built both `RandomNumberService` and `ReportService` using the .NET CLI.
+- Started both microservices locally:
+  - RandomNumberService: `http://localhost:5254`
+  - ReportService: `http://localhost:5153`
+- Restored the Postman Desktop application to resolve a local application startup issue and recovered the existing API collection.
+- Used Postman to perform the final API verification of both microservices.
+
+**Testing and Verification:**
+
+The following tests were successfully completed:
+
+1. **Microservice Build Verification:** Both projects compiled successfully without build errors.
+2. **Service Startup:** Both microservices started successfully and listened on their configured localhost ports.
+3. **Report Generation:** Submitted a POST request to `POST /api/reports/generate`. ReportService successfully communicated with RandomNumberService and returned HTTP 200 OK.
+4. **Report Listing:** Submitted a GET request to `GET /api/reports`. The endpoint returned HTTP 200 OK and listed 11 previously generated reports.
+5. **Report Download:** Retrieved an existing CSV report using `GET /api/reports/{fileName}/download`. The endpoint returned HTTP 200 OK and successfully returned the CSV contents.
+6. **Generation History Retrieval:** Submitted a GET request to `GET /api/random/history`. The endpoint returned HTTP 200 OK and successfully retrieved the existing generation-history record.
+7. **Azure Table Storage Persistence:** Restarted RandomNumberService and repeated the history retrieval request. The previously stored generation-history record remained available.
+8. **Azure Blob Storage Persistence:** Restarted ReportService and repeated the report-listing request. All 11 previously generated reports remained available.
+
+**Observations and Analysis:**
+
+- Both microservices operated successfully after rebuilding and restarting.
+- Communication between ReportService and RandomNumberService was verified through successful report generation.
+- Data persisted independently of the application processes, confirming successful integration with the respective Azure managed storage services.
+- Azure Portal verification confirmed the presence of the `GenerationHistory` table and its generation-history entity.
+- The Azure Storage Account also contained the `generation-reports` Blob container and the stored report objects.
+- The Table Storage entity count remained at one because the verification process generated additional reports using the existing generation-history record rather than creating additional random-number generation records.
+- The report count increased to 11 following the additional report generated during final verification.
+
+**Outcome:**
+
+Final technical verification was completed successfully. Both microservices built and started without errors, all tested API operations returned successful responses, and data persistence was confirmed after restarting both services.
+
+The results demonstrate that the application is functioning as intended, with Azure Table Storage maintaining random-number generation history and Azure Blob Storage maintaining generated reports.
+
+**Next Step:**
+
+Capture and organize the final technical verification screenshots, commit and push the supporting evidence to GitHub, and subsequently clean up the Azure resources before preparing the final assignment report.
+
+---
